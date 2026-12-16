@@ -1,1 +1,1 @@
-[{"job_id": 101, "customer_id": 1, "device": "iphone 13", "problem": "broken screen", "status": "Collected", "parts_used": [{"part_id": 1, "part_name": "iphone 13 screen", "price": 250}]}]
+[{"job_id": 101, "customer_id": 1, "device": "iphone 13", "problem": "broken screen", "status": "Collected", "parts_used": [{"part_id": 1, "part_name": "iphone 13 screen", "price": 250}]}, {"job_id": 102, "customer_id": 1, "device": "samsung s23", "problem": "battery issue", "status": "Completed", "parts_used": []}]

@@ -1,1 +1,1 @@
-[{"invoice_id": 1, "job_id": 101, "labour_cost": 50, "parts_cost": 250, "amount_paid": 300}]
+[{"invoice_id": 1, "job_id": 101, "labour_cost": 50, "parts_cost": 250, "amount_paid": 300}, {"invoice_id": 2, "job_id": 102, "labour_cost": 80, "parts_cost": 0, "amount_paid": 80}]

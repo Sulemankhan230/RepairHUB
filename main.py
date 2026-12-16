@@ -251,7 +251,7 @@ def view_repairs(customers, repairs):
         print("Total parts cost:", job.calculate_parts_cost(), "SAR")
 
 
-def update_repair_status(customers, repairs):
+def update_repair_status(customers, repairs, invoices):
     """Change the status of a repair job."""
 
     row = select_repair(repairs)
@@ -272,6 +272,30 @@ def update_repair_status(customers, repairs):
         job.update_status("Completed")
 
     elif choice == "3":
+
+        if job.status == "Collected":
+            print("This device has already been collected.")
+            return
+
+        if job.status != "Completed":
+            print("Complete the repair before collection.")
+            return
+
+        # Find the invoice belonging to this repair
+        invoice = find_record(invoices, "job_id", job.job_id)
+
+        if invoice is None:
+            print("Create an invoice before collection.")
+            return
+
+        bill = restore_invoice(customers, repairs, invoice)
+        balance = bill.get_balance()
+
+        if balance != 0:
+            print("The invoice must be paid before collection.")
+            print("Remaining balance:", balance, "SAR")
+            return
+
         job.update_status("Collected")
 
     else:
@@ -422,10 +446,19 @@ def record_payment(customers, repairs, invoices):
 def main():
     """Run the RepairHUB menu."""
 
-    customers = load_data("data/customers.json")
-    parts = load_data("data/spare_parts.json")
-    repairs = load_data("data/repairs.json")
-    invoices = load_data("data/invoices.json")
+    try:
+        customers = load_data("data/customers.json")
+        parts = load_data("data/spare_parts.json")
+        repairs = load_data("data/repairs.json")
+        invoices = load_data("data/invoices.json")
+
+    except ValueError as error:
+        print(error)
+        return
+
+    except OSError as error:
+        print(error)
+        return
 
     while True:
         print("\nRepairHUB")
@@ -468,7 +501,7 @@ def main():
                 view_repairs(customers, repairs)
 
             elif choice == "8":
-                update_repair_status(customers, repairs)
+                update_repair_status(customers, repairs, invoices)
 
             elif choice == "9":
                 assign_part(customers, repairs, parts)
