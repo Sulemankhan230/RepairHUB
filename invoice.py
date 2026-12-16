@@ -1,4 +1,4 @@
-## Customer invoices and payments for RepairHUB
+# Customer invoices and payments for RepairHUB
 
 
 class Invoice:
