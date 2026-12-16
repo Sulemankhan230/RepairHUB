@@ -29,9 +29,28 @@ No additional packages are required.
 
 ## Example Usage
 
-A customer brings a phone with a broken screen. The shop registers
-the customer, creates a repair job, assigns a replacement screen
-and generates an invoice after completing the repair.
+The sample customer is fictional. To try a screen repair with the
+included data, use customer 1 and spare part 1.
+
+1. Create a repair job (option 6) with an unused ID, such as 103.
+2. Update the job to **In Progress** (option 8) before assigning a part.
+3. Assign the screen (option 9). Stock drops by one.
+4. Change the job to **Completed** (option 8).
+5. Create an invoice (option 10) with an unused ID and 50 SAR for labour.
+   With the 250 SAR screen, the total is 300 SAR.
+6. Record payments (option 12) until the balance is zero, then mark
+   the job **Collected** (option 8).
+
+Each repair can have zero or one invoice. This prevents duplicate
+billing. The invoice keeps the original parts cost so later price
+changes do not affect an existing bill.
+
+## Tests
+
+Run `python -m unittest -v` from the project folder.
+The tests use temporary files or simulated menu input and leave the
+sample data unchanged. For example, they check that a repair stays
+Completed when 50 SAR is still owed and can be collected after payment.
 
 ## Project Files
 

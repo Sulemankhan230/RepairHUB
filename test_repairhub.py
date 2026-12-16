@@ -1,103 +1,107 @@
-"""Testing RepairHUB classes."""
+"""Tests for RepairHUB."""
+
+import os
+import unittest
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from customer import Customer
-from spare_part import SparePart
-from repair_job import RepairJob
+from file_handler import load_data, save_data
 from invoice import Invoice
-from file_handler import save_data, load_data
+from main import update_repair_status
+from repair_job import RepairJob
+from spare_part import SparePart
 
 
-customer1 = Customer(1, "Hassan", "0559876543")
-customer1.display_customer()
+class RepairTests(unittest.TestCase):
+    def setUp(self):
+        self.customer = Customer(1, "Test Customer", "0000000000")
+        self.job = RepairJob(101, self.customer, "iPhone 13", "Broken screen")
+        self.screen = SparePart(1, "iPhone 13 Screen", 275, 7)
 
-customer1.update_name("Hassan Ali")
-customer1.update_phone("0509876543")
+    def test_customer_updates(self):
+        self.customer.update_name("Updated Customer")
+        self.customer.update_phone("0000000001")
+        self.assertEqual(self.customer.name, "Updated Customer")
+        self.assertEqual(self.customer.phone, "0000000001")
 
-print("\nUpdated customer")
-customer1.display_customer()
+        with self.assertRaises(ValueError):
+            self.customer.update_phone("1234")
+        self.assertEqual(self.customer.phone, "0000000001")
+
+    def test_stock(self):
+        self.screen.add_stock(2)
+        self.assertEqual(self.screen.quantity, 9)
+        self.assertTrue(self.screen.check_availability(9))
+        self.assertFalse(self.screen.check_availability(10))
+        with self.assertRaises(ValueError):
+            self.screen.use_stock(20)
+        self.assertEqual(self.screen.quantity, 9)
+
+    def test_assign_part(self):
+        with self.assertRaises(ValueError):
+            self.job.add_part(self.screen)
+        self.assertEqual(self.screen.quantity, 7)
+        self.assertEqual(self.job.parts_used, [])
+
+        self.job.update_status("In Progress")
+        self.job.add_part(self.screen)
+        self.assertEqual(self.screen.quantity, 6)
+        self.assertEqual(self.job.calculate_parts_cost(), 275)
+
+    def test_invoice_payments(self):
+        self.job.update_status("In Progress")
+        self.job.add_part(self.screen)
+        self.job.update_status("Completed")
+        bill = Invoice(1, self.job, 65)
+        self.assertEqual(bill.calculate_total(), 340)
+        bill.record_payment(150)
+        self.assertEqual(bill.get_balance(), 190)
+
+        with self.assertRaises(ValueError):
+            bill.record_payment(191)
+        self.assertEqual(bill.amount_paid, 150)
+        bill.record_payment(190)
+        self.assertEqual(bill.get_balance(), 0)
+
+    def test_invalid_status(self):
+        with self.assertRaises(ValueError):
+            self.job.update_status("Collected")
+        self.assertEqual(self.job.status, "Pending")
+
+    def test_collection_requires_full_payment(self):
+        customers = [vars(self.customer)]
+        repair = {"job_id": 101, "customer_id": 1, "device": "iPhone 13",
+                  "problem": "Broken screen", "status": "Completed",
+                  "parts_used": []}
+        invoice = {"invoice_id": 1, "job_id": 101, "parts_cost": 0,
+                   "labour_cost": 80, "amount_paid": 30}
+
+        # Repeat collection with no invoice, partial payment and full payment.
+        with patch("builtins.input", side_effect=["101", "3"] * 3), \
+                patch("main.save_data") as save:
+            update_repair_status(customers, [repair], [])
+            self.assertEqual(repair["status"], "Completed")
+            update_repair_status(customers, [repair], [invoice])
+            self.assertEqual(repair["status"], "Completed")
+            save.assert_not_called()
+
+            invoice["amount_paid"] = 80
+            update_repair_status(customers, [repair], [invoice])
+            self.assertEqual(repair["status"], "Collected")
+            save.assert_called_once_with("data/repairs.json", [repair])
+
+    def test_customer_file(self):
+        records = [vars(self.customer)]
+        with TemporaryDirectory() as folder:
+            filename = os.path.join(folder, "customers.json")
+            save_data(filename, records)
+            self.assertEqual(load_data(filename), records)
+            with open(filename, "w") as file:
+                file.write("[")
+            with self.assertRaisesRegex(ValueError, "Invalid JSON"):
+                load_data(filename)
 
 
-screen = SparePart(1, "iPhone 13 Screen", 275, 7)
-battery = SparePart(2, "iPhone 13 Battery", 85, 4)
-
-screen.add_stock(2)
-
-screen.display_part()
-battery.display_part()
-
-print("Screen available:", screen.check_availability(1))
-
-
-job1 = RepairJob(101, customer1, "iPhone 13", "Broken screen")
-
-job1.display_job()
-job1.update_status("In Progress")
-job1.add_part(screen)
-
-print("\nRepair details")
-job1.display_job()
-
-print("Screens remaining:", screen.quantity)
-
-job1.update_status("Completed")
-
-
-invoice1 = Invoice(1, job1, 65)
-
-invoice1.display_invoice()
-
-invoice1.record_payment(150)
-invoice1.display_invoice()
-
-invoice1.record_payment(invoice1.get_balance())
-invoice1.display_invoice()
-
-job1.update_status("Collected")
-print("Repair status:", job1.status)
-
-
-# Check how the program handles incorrect information
-
-try:
-    customer2 = Customer(2, "Ahmed", "1234")
-except ValueError as error:
-    print(error)
-
-try:
-    screen.use_stock(20)
-except ValueError as error:
-    print(error)
-
-try:
-    invoice1.record_payment(30)
-except ValueError as error:
-    print(error)
-
-try:
-    job1.update_status("Pending")
-except ValueError as error:
-    print(error)
-
-
-# Keep test records separate from registered customers
-
-customers = []
-
-details = {
-    "customer_id": customer1.customer_id,
-    "name": customer1.name,
-    "phone": customer1.phone
-}
-
-customers.append(details)
-
-save_data("data/test_customers.json", customers)
-
-records = load_data("data/test_customers.json")
-
-print("\nSaved customer details")
-
-for customer in records:
-    print(customer["customer_id"])
-    print(customer["name"])
-    print(customer["phone"])
+if __name__ == "__main__":
+    unittest.main()
